@@ -71,70 +71,74 @@ class Directory:
             Directory.renameChapterButtons(directoryPath, missingGroup)
 
     def updateTranslatorsGroupDoc(translatorGroup : str, index : int, addremove : bool):
-        filePath = os.path.join(Directory.folder, "translationgroups.txt")
-        maxColumns = 130
+        try:
+            filePath = os.path.join(Directory.folder, "translationgroups.txt")
+            maxColumns = 130
 
-        with open(filePath, 'r', encoding='utf-8') as file:
-            lines = file.read().splitlines()
+            with open(filePath, 'r', encoding='utf-8') as file:
+                lines = file.read().splitlines()
 
-        headerIndices = [
-            i for i, line in enumerate(lines) 
-            if line.strip().startswith("#")
-        ]
+            headerIndices = [
+                i for i, line in enumerate(lines) 
+                if line.strip().startswith("#")
+            ]
 
-        if index >= len(headerIndices):
-            pyautogui.alert("L'index demandé dépasse les groupes configurés.")
-            return
+            if index >= len(headerIndices):
+                pyautogui.alert("L'index demandé dépasse les groupes configurés.")
+                return
 
-        targetHeaderIndex = headerIndices[index]
-        nextHeaderIndex = len(lines)
+            targetHeaderIndex = headerIndices[index]
+            nextHeaderIndex = len(lines)
 
-        for headerIndex in headerIndices:
-            if headerIndex > targetHeaderIndex:
-                nextHeaderIndex = headerIndex
-                break
+            for headerIndex in headerIndices:
+                if headerIndex > targetHeaderIndex:
+                    nextHeaderIndex = headerIndex
+                    break
 
-        sectionLines = lines[targetHeaderIndex + 1 : nextHeaderIndex]
-        existingGroups = []
+            sectionLines = lines[targetHeaderIndex + 1 : nextHeaderIndex]
+            existingGroups = []
 
-        for line in sectionLines:
-            if line.strip() and not line.strip().startswith("#"):
-                items = [item.strip() for item in line.split(",") if item.strip()]
-                existingGroups.extend(items)
+            for line in sectionLines:
+                if line.strip() and not line.strip().startswith("#"):
+                    items = [item.strip() for item in line.split(",") if item.strip()]
+                    existingGroups.extend(items)
 
-        if addremove is True:
-            existingGroups.append(translatorGroup)
+            if addremove is True:
+                existingGroups.append(translatorGroup)
 
-        elif addremove is False:
-            existingGroups.remove(translatorGroup)
-
-        else:
-            print("Il y a eu un problème dans le code")
-            return
-
-        existingGroups.sort(key=len)
-        formattedLines = []
-        currentLine = ""
-
-        for group in existingGroups:
-            if not currentLine:
-                currentLine = group
-
-            elif len(currentLine) + len(f",{group}") <= maxColumns:
-                currentLine += f",{group}"
+            elif addremove is False:
+                existingGroups.remove(translatorGroup)
 
             else:
+                print("Il y a eu un problème dans le code")
+                return
+
+            existingGroups.sort(key=len)
+            formattedLines = []
+            currentLine = ""
+
+            for group in existingGroups:
+                if not currentLine:
+                    currentLine = group
+
+                elif len(currentLine) + len(f",{group}") <= maxColumns:
+                    currentLine += f",{group}"
+
+                else:
+                    formattedLines.append(currentLine)
+                    currentLine = group
+
+            if currentLine:
                 formattedLines.append(currentLine)
-                currentLine = group
+                formattedLines.append("")
 
-        if currentLine:
-            formattedLines.append(currentLine)
-            formattedLines.append("")
+            lines[targetHeaderIndex + 1 : nextHeaderIndex] = formattedLines
 
-        lines[targetHeaderIndex + 1 : nextHeaderIndex] = formattedLines
+            with open(filePath, 'w', encoding='utf-8') as file:
+                file.write("\n".join(lines) + "\n")
 
-        with open(filePath, 'w', encoding='utf-8') as file:
-            file.write("\n".join(lines) + "\n")
+        except ValueError:
+            pass
 
     def renameChapterButtons(ultimatePath: Path, translatorGroup: str):
         if not translatorGroup:
